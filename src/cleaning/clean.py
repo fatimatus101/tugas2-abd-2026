@@ -1,7 +1,7 @@
 """Pembersihan data NYC Yellow Taxi (Jan-Mar 2025) dengan DuckDB.
 
 Input : data/raw/yellow_tripdata_2025-*.parquet + data/raw/taxi_zone_lookup.csv
-Output: data/processed/trips_2025q1.parquet   (data bersih, kolom berbahasa Indonesia)
+Output: data/processed/trips_2025q1.parquet   (data bersih)
         reports/cleaning_report.json          (jumlah baris yang dibuang per aturan)
 
 Jalankan dari root repo:
@@ -22,15 +22,14 @@ TGL_AWAL = "2025-01-01"
 TGL_AKHIR = "2025-04-01"  # eksklusif
 
 # Aturan pembersihan: nama aturan -> kondisi baris yang DIPERTAHANKAN.
-# Ambang ini masih asumsi awal; lihat angka di cleaning_report.json untuk membenarkannya.
 ATURAN = {
-    "waktu_di_luar_jan_mar_2025": f"waktu_jemput >= TIMESTAMP '{TGL_AWAL}' AND waktu_jemput < TIMESTAMP '{TGL_AKHIR}'",
+    "waktu_di_luar_jan_mar_2025": f"timestamp >= TIMESTAMP '{TGL_AWAL}' AND timestamp < TIMESTAMP '{TGL_AKHIR}'",
     "durasi_bukan_1_sd_180_menit": "durasi_detik BETWEEN 60 AND 10800",
-    "jarak_bukan_0_sd_100_mil": "jarak_mil > 0 AND jarak_mil < 100",
-    "tarif_bukan_0_sd_500_usd": "tarif > 0 AND tarif < 500",
+    "jarak_bukan_0_sd_100_mil": "trip_distance  > 0 AND trip_distance  < 100",
+    "tarif_bukan_0_sd_500_usd": "nilai_metrik > 0 AND nilai_metrik < 500",
 }
 
-METODE_BAYAR = """
+KATEGORI = """
     CASE payment_type
         WHEN 0 THEN 'Flex Fare' WHEN 1 THEN 'Kartu kredit' WHEN 2 THEN 'Tunai'
         WHEN 3 THEN 'Tanpa biaya' WHEN 4 THEN 'Sengketa' WHEN 5 THEN 'Tidak diketahui'
@@ -44,57 +43,55 @@ def bersihkan(raw_dir: Path = RAW_DIR, path_out: Path = PATH_BERSIH) -> dict:
     zona = (Path(raw_dir) / "taxi_zone_lookup.csv").as_posix()
     con = duckdb.connect()
 
-    # 1) View data mentah: ganti nama kolom + hitung durasi (belum ada yang dibuang)
+    # View data mentah: ganti nama kolom + hitung durasi 
     con.execute(f"""
         CREATE VIEW mentah AS
         SELECT
-            tpep_pickup_datetime  AS waktu_jemput,
-            tpep_dropoff_datetime AS waktu_antar,
+            tpep_pickup_datetime AS "timestamp",
             date_diff('second', tpep_pickup_datetime, tpep_dropoff_datetime) AS durasi_detik,
-            PULocationID AS id_zona_jemput,
-            DOLocationID AS id_zona_antar,
+            PULocationID,
+            DOLocationID,
             payment_type,
-            passenger_count AS penumpang,
-            trip_distance   AS jarak_mil,
-            fare_amount     AS tarif,
-            tip_amount      AS tip,
-            total_amount    AS total,
-            cbd_congestion_fee AS biaya_cbd
+            passenger_count,
+            trip_distance,
+            fare_amount AS nilai_metrik,
+            tip_amount,
+            total_amount,
+            cbd_congestion_fee 
         FROM read_parquet('{pola}', union_by_name = true)
     """)
 
-    # 2) Laporan: berapa baris yang gagal di tiap aturan (satu baris bisa gagal di >1 aturan)
+    #  berapa baris yang gagal di tiap aturan (satu baris bisa gagal di >1 aturan)
     n_mentah = con.execute("SELECT count(*) FROM mentah").fetchone()[0]
     laporan = {"baris_mentah": n_mentah, "baris_gagal_per_aturan": {}}
     for nama, syarat in ATURAN.items():
         n_gagal = con.execute(f"SELECT count(*) FROM mentah WHERE NOT ({syarat}) OR ({syarat}) IS NULL").fetchone()[0]
         laporan["baris_gagal_per_aturan"][nama] = {"jumlah": n_gagal, "persen": round(100 * n_gagal / n_mentah, 2)}
 
-    # 3) Tulis data bersih (urut waktu agar filter tanggal bisa melompati row group)
+    # Tulis data bersih (urut waktu agar filter tanggal bisa melompati row group)
     semua_syarat = " AND ".join(f"({s})" for s in ATURAN.values())
     Path(path_out).parent.mkdir(parents=True, exist_ok=True)
     con.execute(f"""
         COPY (
             SELECT
-                m.waktu_jemput,
-                CAST(m.waktu_jemput AS DATE)  AS tanggal,
-                m.id_zona_jemput,             -- dipakai peta choropleth (cocok dengan shapefile)
-                zj.Zone                       AS zona_jemput,
-                zj.Borough                    AS borough,
-                za.Zone                       AS zona_antar,
-                {METODE_BAYAR}                AS metode_bayar,
-                m.penumpang,
-                m.jarak_mil,
-                round(m.durasi_detik / 60.0, 1) AS durasi_menit,
-                m.tarif,
-                m.tip,
-                m.total,
-                coalesce(m.biaya_cbd, 0)      AS biaya_cbd
+                m."timestamp",
+                CAST(m."timestamp" AS DATE)   AS tanggal,
+                z.Zone                        AS wilayah,
+                z.Borough                     AS borough,
+                {KATEGORI}                    AS kategori,
+                m.nilai_metrik,
+                m.durasi_detik / 60.0         AS durasi_menit,
+                m.trip_distance,
+                m.total_amount,
+                m.tip_amount,
+                m.passenger_count,
+                m.PULocationID,               -- dipakai peta choropleth (cocok dengan shapefile)
+                coalesce(m.cbd_congestion_fee, 0) AS cbd_congestion_fee
             FROM mentah m
-            LEFT JOIN read_csv('{zona}') zj ON m.id_zona_jemput = zj.LocationID
-            LEFT JOIN read_csv('{zona}') za ON m.id_zona_antar  = za.LocationID
+            LEFT JOIN read_csv('{zona}') z ON m.PULocationID = z.LocationID
+
             WHERE {semua_syarat}
-            ORDER BY m.waktu_jemput
+            ORDER BY m."timestamp"
         ) TO '{Path(path_out).as_posix()}' (FORMAT parquet, COMPRESSION zstd, ROW_GROUP_SIZE 122880)
     """)
 
