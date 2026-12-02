@@ -1,0 +1,25 @@
+{
+  "baris_mentah": 11198026,
+  "baris_gagal_per_aturan": {
+    "waktu_di_luar_jan_mar_2025": {
+      "jumlah": 25,
+      "persen": 0.0
+    },
+    "durasi_bukan_1_sd_180_menit": {
+      "jumlah": 150100,
+      "persen": 1.34
+    },
+    "jarak_bukan_0_sd_100_mil": {
+      "jumlah": 294934,
+      "persen": 2.63
+    },
+    "tarif_bukan_0_sd_500_usd": {
+      "jumlah": 540161,
+      "persen": 4.82
+    }
+  },
+  "baris_bersih": 10351961,
+  "baris_dibuang": 846065,
+  "persen_dibuang": 7.56,
+  "ukuran_file_bersih_mb": 121.5
+}
