@@ -3,23 +3,24 @@
 **Mata Kuliah:** Analisis Big Data  
 **Target Check-in:** Pertemuan 10 (Diumumkan Pertemuan 8, repositori dibagikan Pertemuan 9)  
 **Nama Tim:** [Tuliskan Nama Tim]  
-**Topik / Judul Produk Data:** Dashboard Analisis Sentimen Tweet  
+**Topik / Judul Produk Data:** Dashboard Analitik Perjalanan Taksi Kuning New York City (NYC TLC Yellow Taxi, Januari–Maret 2025)  
 
 ---
 
 ## 1. Problem Statement & Sasaran Pengguna (The Pitch)
 
 ### 1.1 Latar Belakang Masalah
-*Media sosial menghasilkan jutaan opini tentang merek, produk, dan topik dimana jika membacanya satu per satu sangat tidak memungkinkan. Maka dari itu, dibutuhkan cara meringkas berapa banyak opini yang muncul, kapan, dan bernada apa. Untuk mempermudah dalam menganalisis suatu opini, maka dibuat dashboard interaktif. Dashboard tersebut diperlukan karena pertanyaan analisis yang berubah-ubah.*
+*Taksi kuning New York City mencatat jutaan perjalanan setiap bulan. Pola permintaan dan tarif berubah menurut jam, hari, dan zona, sehingga pertanyaan seperti "di zona mana dan pada jam berapa permintaan memuncak?" atau "zona mana yang tarifnya paling tinggi?" tidak bisa dijawab dengan membaca tabel mentah. Sejak 5 Januari 2025, perjalanan yang melewati Congestion Relief Zone juga dikenai biaya tambahan yang tercatat pada kolom `cbd_congestion_fee` (kamus data resmi TLC), sehingga data 2025 memuat dimensi analisis baru. Dashboard interaktif diperlukan karena pertanyaan analis berubah-ubah (rentang tanggal, zona, jenis pembayaran) dan data tiga bulan berisi ±11,2 juta baris yang tidak mungkin dimuat langsung ke aplikasi web. Dashboard hanya menampilkan hasil agregasi cepat dari mesin kueri.*
 
 ### 1.2 Target Pengguna (Target Audience)
-*Yang menjadi target pengguna produk data ini adalah Analis media sosial ataupun pemasaran dan peneliti yang berfokus pada bidang NLP yang ingin menilai kualitas label hasil distant supervision dan perilaku model sederhana pada data berskala besar.*
+*Yang menjadi target pengguna produk data ini adalah Analis operasional / perencana armada taksi yang memantau permintaan dan tarif. Selain itu, berguna bagi Peneliti dan mahasiswa transportasi perkotaan yang membutuhkan eksplorasi data perjalanan skala besar serta Masyarakat umum yang ingin memahami pola perjalanan taksi kota.*
 
 ### 1.3 Nilai Tambah & Wawasan Utama
 Setelah berinteraksi, pengguna dapat: 
-1. Melihat tren volume tweet dan proporsi sentimen per hari/jam, serta hari dengan volume tak biasa.
-2. Melihat kata ataupun frasa yang paling membedakan antara tweet positif dan negatif. 
-3. Melihat performa model pada set uji manual dan kapan prediksi tidak bisa dipercaya.
+1. Mengetahui jam dan zona dengan permintaan tertinggi, serta hari dengan volume perjalanan tidak biasa (pencilan).
+2. Membandingkan tarif dan jumlah perjalanan antarzona dan antarborough pada peta.
+3. Melihat komposisi jenis pembayaran dan proporsi perjalanan yang dikenai biaya zona kemacetan.
+4. Membandingkan pola antarbulan (Januari, Februari, Maret 2025).
 
 ---
 
@@ -27,12 +28,12 @@ Setelah berinteraksi, pengguna dapat:
 
 | Parameter | Keterangan |
 |-----------|------------|
-| **Nama Dataset** | [Sentiment140 (Go, Bhayani, Huang; Stanford, 2009)] |
-| **Sumber Resmi** | [Situs: http://help.sentiment140.com/home · File: https://cs.stanford.edu/people/alecmgo/trainingandtestdata.zip · Mirror: https://huggingface.co/datasets/stanfordnlp/sentiment140] |
-| **Format Awal** | [CSV] |
-| **Ukuran Data** | [1.600.000 baris] |
-| **Dimensi Waktu / Temporal** | [Bulan April - Juni tahun 2009] |
-| **Fitur / Kolom Kunci** | [text (isi tweet), label (dari polarity: 0 negatif, 4 positif → 0/1), posted_at (dari date), tweet_id, username] |
+| **Nama Dataset** | NYC TLC Trip Record Data — Yellow Taxi (Parquet bulanan) + Taxi Zone Lookup Table |
+| **Sumber Resmi** | Halaman data: https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page · Kamus data: https://www.nyc.gov/assets/tlc/downloads/pdf/data_dictionary_trip_records_yellow.pdf · Tabel zona: https://d37ci6vzurychx.cloudfront.net/misc/taxi_zone_lookup.csv · Shapefile zona: https://d37ci6vzurychx.cloudfront.net/misc/taxi_zones.zip |
+| **Format Awal** | Parquet (perjalanan, satu file per bulan) dan CSV (tabel zona) |
+| **Ukuran Data** | **±11,2 juta baris** untuk Jan–Mar 2025 (11.198.026 menurut benchmark pihak ketiga: https://motherduck.com/learn/csv-vs-parquet-benchmark/) dan ±181 MB (laporan pihak ketiga: https://tiagoadrianunes.github.io/databricks-ingestion-lakehouse). Memenuhi syarat **>1 Juta Baris**; syarat >500 MB tidak terpenuhi dan tidak diperlukan karena syaratnya "atau". Bukti dari file yang diunduh sendiri: `python -m src.download_data --verify` |
+| **Dimensi Waktu / Temporal** | 1 Januari – 31 Maret 2025; setiap baris adalah satu perjalanan dengan cap waktu penjemputan dan pengantaran (presisi detik). File TLC dapat memuat tanggal di luar bulannya, sehingga data difilter ke rentang ini |
+| **Fitur / Kolom Kunci** | `tpep_pickup_datetime`, `tpep_dropoff_datetime`, `PULocationID`/`DOLocationID` (ID zona; nama zona dari tabel zona), `payment_type`, `trip_distance`, `fare_amount`, `total_amount`, `tip_amount`, `passenger_count`, `cbd_congestion_fee`; kolom turunan `durasi_menit` |
 
 ---
 
@@ -42,17 +43,12 @@ Gambarkan alur bagaimana data mengalir dari disk mentah hingga ke antarmuka peng
 
 ```mermaid
 flowchart TD
-    A["Sumber: zip Stanford / mirror Parquet HF"] -->|"src/ingestion/download.py"| B["data/raw/ CSV 1,6 juta baris"]
-    B -->|"src/cleaning/clean.py · DuckDB out-of-core"| C["data/interim/tweets_clean.parquet"]
-    C -->|"reports/cleaning_report.json"| R["Bukti jumlah baris & kualitas data"]
-    C -->|"src/features/aggregate.py · DuckDB"| D["data/processed/agg_*.parquet<br/>harian, per jam, panjang teks, frekuensi kata"]
-    C -->|"src/modeling · scikit-learn"| M["Model (contoh TF-IDF + LogReg)<br/>+ metrik & prediksi data uji"]
-    D --> P["Polars: moving average, pivot proporsi"]
-    M --> P
-    P --> S["Streamlit · @st.cache_data"]
-    S --> U["Interactive UI Controls: Sidebar Widgets & Date Pickers"]
-    U --> V["Plotly Charts & Tabel"]
-    V --> H["HuggingFace Spaces Live Web App"]
+    A["NYC TLC Yellow Taxi: Parquet bulanan, ±11,2 juta baris (Jan–Mar 2025) + tabel zona CSV"] --> B["DuckDB in-process: view transaksi (filter, join zona, label kategori)"]
+    B -->|"Filter & agregasi cepat (harian x zona x pembayaran)"| C["Polars: moving average, deteksi pencilan IQR, pivot"]
+    C -->|"Hasil ringkas terstruktur"| D["Streamlit caching layer: st.cache_data"]
+    D --> E["Kontrol UI: sidebar zona/borough, date picker, jenis pembayaran"]
+    E --> F["Plotly Express: tren, box plot, choropleth zona"]
+    F --> G["HuggingFace Spaces: web app live (Docker)"]
 ```
 
 ---
@@ -60,38 +56,59 @@ flowchart TD
 ## 4. Rencana Pemrosesan Data & Strategi Caching
 
 ### 4.1 Peran DuckDB (SQL Engine)
-Bagaimana data dibaca? (Contoh: pembacaan langsung direktori file Parquet berpartisi temporal).
-Operasi analitik berat apa yang didelegasikan ke DuckDB? (Contoh: `SUMMARIZE`, window function running total, agregasi bulanan/wilayah).
-- Menggunakan fungsi `read_csv` untuk membaca dataset mentah (`latin-1`, tanpa *header*, dengan skema kolom eksplisit) secara langsung dari disk tanpa memuat keseluruhan file ke dalam RAM, serta menyediakan *fallback* ke *mirror* Parquet dari Hugging Face apabila berkas CSV tidak tersedia.
-- Agregasi & Ekstraksi Fitur NLP (`aggregate.py`): Menghitung agregasi volume tweet berdasarkan dimensi waktu (`hari × label` dan `jam × label`), distribusi panjang karakter teks, serta ekstraksi frekuensi kata teratas (*top-N*) per kelas sentimen menggunakan tokenisasi `regexp_extract_all`, pembersihan *URL/mention/stopwords*, dan penyaringan `QUALIFY row_number()`.
+- **Pembacaan:** DuckDB membaca langsung file Parquet bulanan lewat pola `read_parquet('data/raw/yellow_tripdata_2025-*.parquet', union_by_name=true)`. Satu file per bulan berfungsi sebagai partisi temporal alami; `union_by_name` menangani kemungkinan perbedaan skema antarbulan (TLC menyatakan skema Parquet dapat distandarkan di kemudian hari). Data tidak disalin ke memori.
+- **Lapisan tabel `transaksi`:** satu *view* yang menyamakan nama kolom dengan template (rancangan; sudah diuji pada data sintetis dengan skema yang sama, belum pada file asli):
+
+```sql
+CREATE OR REPLACE VIEW transaksi AS
+SELECT
+    t.tpep_pickup_datetime                       AS "timestamp",
+    CAST(t.tpep_pickup_datetime AS DATE)         AS tanggal,
+    z.Zone                                       AS wilayah,
+    z.Borough                                    AS borough,
+    CASE t.payment_type
+        WHEN 0 THEN 'Flex Fare' WHEN 1 THEN 'Kartu kredit' WHEN 2 THEN 'Tunai'
+        WHEN 3 THEN 'Tanpa biaya' WHEN 4 THEN 'Sengketa' WHEN 5 THEN 'Tidak diketahui'
+        WHEN 6 THEN 'Dibatalkan' ELSE 'Lainnya' END AS kategori,
+    t.fare_amount                                AS nilai_metrik,
+    date_diff('second', t.tpep_pickup_datetime, t.tpep_dropoff_datetime) / 60.0 AS durasi_menit,
+    t.trip_distance, t.total_amount, t.tip_amount, t.passenger_count
+FROM read_parquet('data/raw/yellow_tripdata_2025-*.parquet', union_by_name = true) t
+LEFT JOIN read_csv('data/raw/taxi_zone_lookup.csv') z ON t.PULocationID = z.LocationID
+WHERE t.tpep_pickup_datetime >= TIMESTAMP '2025-01-01'
+  AND t.tpep_pickup_datetime <  TIMESTAMP '2025-04-01'
+  AND date_diff('second', t.tpep_pickup_datetime, t.tpep_dropoff_datetime) BETWEEN 60 AND 10800
+  AND t.trip_distance > 0 AND t.trip_distance < 100
+  AND t.fare_amount > 0 AND t.fare_amount < 500;
+```
+
+- **Operasi berat yang didelegasikan ke DuckDB:** `SUMMARIZE` untuk profil kolom, agregasi harian/per jam/per zona/per jenis pembayaran (`GROUP BY`), window function (mis. total berjalan) dan penghitungan Top-N, semuanya lewat fungsi di `src/queries.py`. Dengan Parquet, DuckDB hanya membaca kolom yang dibutuhkan kueri.
+- Ambang pembersihan (durasi 1–180 menit, jarak <100 mil, tarif <500 USD) adalah **asumsi awal** yang harus dibenarkan lewat EDA pada Phase 2.
 
 ### 4.2 Peran Polars (Transformasi Data)
-Operasi apa yang dilakukan di Polars? (Contoh: pembuatan fitur lag, moving average, dekomposisi temporal, atau pivoting).
-- Moving average 7 hari untuk untuk melihat arah pergerakan tren volume dan proporsi sentimen. 
-- Pivot dari format panjang (day, label, n) ke format lebar untuk menghitung rasio/proporsi positif dan negatif per hari serta per jam.
-- Deteksi anomali volume harian menggunakan metode IQR (Interquartile Range) untuk menandai hari-hari dengan lonjakan aktivitas yang tidak biasa.
-
+- Hasil kueri DuckDB dikonversi ke Polars DataFrame (`_execute_to_polars`).
+- `hitung_moving_average_polars` untuk rata-rata bergerak 7 hari, dan `deteksi_anomali_iqr_polars` untuk hari/zona pencilan.
+- Pivot jam × hari untuk peta panas permintaan, penyaringan hasil dengan `is_in` pada filter sidebar, dan pembacaan lazy file agregat dengan `load_parquet_aman`.
 
 ### 4.3 Strategi Optimasi Memori & Caching Streamlit
-Bagaimana mencegah aplikasi reload lambat saat pengguna mengubah filter? (Gunakan `@st.cache_data` pada fungsi kueri berat).
-Batas memori cloud HuggingFace Spaces gratis adalah 16GB RAM; pastikan tidak menyimpan dataset mentah 1 juta baris langsung di memori Streamlit session state!
-- Streamlit hanya membaca data/processed/*.parquet dan file hasil modeling yang berukuran kecil.
-- Fungsi pemuatan dan transformasi dibungkus @st.cache_data, sehingga perubahan filter tidak memicu pembacaan ulang file.
-- Pencarian kata kunci pada teks mentah dilakukan lewat kueri DuckDB ke Parquet dengan LIMIT, sehingga hanya sebagian kecil sampel baris yang ditarik ke memori aplikasi, bukan dengan memuat seluruh data ke memori.
+- **Data mentah tidak pernah dimuat ke Streamlit.** Kubus agregat ringan (harian × zona × jenis pembayaran) dibangun sekali oleh DuckDB, dibungkus `@st.cache_data`, lalu disaring oleh Polars sesuai widget. Perubahan filter tidak memicu pembacaan ulang 11 juta baris.
+- **Penyediaan data di HuggingFace Spaces:** file Parquet tidak ikut repo (`.gitignore`), sehingga aplikasi mengunduh file bulanan dari TLC saat pertama kali berjalan (`src/download_data.py`). Dokumentasi HF menyebut disk Spaces **tidak persisten**, jadi unduhan ulang terjadi setiap *cold start* (waktu unduh belum diukur). Alternatif yang dipertimbangkan: menyimpan kubus agregat kecil di repo dengan pengecualian `.gitignore`.
+- **Batas sumber daya:** dokumentasi HF menyebut CPU Basic 2 vCPU, 16 GB RAM, 50 GB disk (https://huggingface.co/docs/hub/main/spaces-gpus). Karena hanya agregat yang dimuat, kebutuhan memori diperkirakan jauh di bawah itu [belum diukur].
+- Tidak ada dataset besar di `st.session_state`.
 
 ---
 
 ## 5. Rencana Tampilan Dashboard (Wireframe & Fitur UI)
 
 1. **Header & Key Metrics KPI:**
-   - 4 Kartu metrik ringkasan (Total data, rata-rata, rekor ekstrem, tren persentase).
+   - 4 kartu: **Total perjalanan** (terfilter), **Rata-rata tarif** (`fare_amount`), **Hari tersibuk** (rekor volume), **Perubahan jumlah perjalanan** Maret terhadap Januari (%).
 2. **Filter Interaktif (Sidebar):**
-   - Pemilihan stasiun/wilayah, slider rentang tanggal, filter kategori.
+   - Pilihan borough/zona, slider rentang tanggal, filter jenis pembayaran, dan pemilih metrik (tarif / durasi / jarak).
 3. **Panel Visualisasi Utama:**
-   - **Tab 1 — Tren Temporal:** Line chart interaktif dengan range slider dan moving average.
-   - **Tab 2 — Analisis Distribusi & Anomali:** Box plot dan deteksi pencilan.
-   - **Tab 3 — Peta Wilayah / Spasial:** Choropleth map sebaran provinsi atau scatter map koordinat stasiun.
-   - **Tab 4 — Tabel Data Detail:** Tampilan cuplikan data terfilter dengan opsi download ringkasan CSV.
+   - **Tab 1 — Tren Temporal:** line chart perjalanan dan tarif harian dengan range slider dan moving average 7 hari.
+   - **Tab 2 — Analisis Distribusi & Anomali:** box plot tarif per jenis pembayaran dan deteksi hari pencilan (IQR).
+   - **Tab 3 — Peta Wilayah / Spasial:** choropleth zona taksi (jumlah perjalanan atau rata-rata tarif per zona jemput).
+   - **Tab 4 — Tabel Data Detail:** tabel agregat terfilter dengan opsi unduh CSV ringkasan (bukan 11 juta baris mentah).
 
 ---
 
