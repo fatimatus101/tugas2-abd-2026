@@ -119,3 +119,76 @@ WHERE t.tpep_pickup_datetime >= TIMESTAMP '2025-01-01'
 | Mahasiswa 1 | Desain arsitektur, data pipeline, dan integrasi Dockerfile |
 | Mahasiswa 2 | Penyusunan kueri analitik DuckDB dan optimasi partisi Parquet |
 | Mahasiswa 3 | Desain antarmuka Streamlit, visualisasi Plotly, dan deployment ke HF Spaces |
+
+
+## 7. Implementasi dan Hasil Pengujian (Phase 2)
+
+### 7.1 Hasil Cleaning Dataset
+
+Dataset NYC TLC Yellow Taxi Januari-Maret 2025
+berhasil diproses menggunakan DuckDB.
+
+- Data mentah: 11.198.026 baris
+- Data bersih: 10.351.961 baris
+- Data dibuang: 846.065 baris
+- Persentase data dibuang: 7,56%
+- Ukuran Parquet bersih: 117,9 MB
+
+### 7.2 Implementasi Backend
+
+Backend menggunakan DuckDB untuk:
+- Membaca Parquet.
+- Filtering berdasarkan tanggal, borough,
+  zona, dan kategori pembayaran.
+- Agregasi temporal.
+- Analisis wilayah.
+- Perhitungan KPI.
+- Window functions.
+- Analisis congestion pricing.
+
+Polars digunakan untuk:
+- Moving average 7 hari.
+- Deteksi anomali IQR.
+- Pivot data untuk heatmap.
+- Transformasi hasil query.
+
+### 7.3 Pengujian Performa
+
+Pengujian dilakukan menggunakan beberapa query
+representatif.
+
+Hasil waktu eksekusi disimpan pada:
+reports/benchmark_report.json
+
+Pengujian performa dilakukan menggunakan enam query representatif untuk mengukur waktu eksekusi backend DuckDB. Hasil pengujian menunjukkan bahwa seluruh query dapat dieksekusi dengan waktu kurang dari satu detik.
+
+| Query | Waktu Eksekusi (Detik) | Jumlah Baris Hasil |
+|---|---:|---:|
+| KPI | 0,2798 | - |
+| Agregasi temporal | 0,2236 | 90 |
+| Ringkasan wilayah | 0,2560 | 8 |
+| Top 10 zona | 0,1590 | 10 |
+| Distribusi kategori | 0,1525 | 5 |
+| Pola jam | 0,2027 | 168 |
+
+Berdasarkan hasil pengujian, query Distribusi kategori memiliki waktu eksekusi tercepat sebesar 0,1525 detik, sedangkan query KPI membutuhkan waktu paling lama sebesar 0,2798 detik. Secara keseluruhan, rata-rata waktu eksekusi keenam query adalah sekitar 0,2123 detik.
+
+Hasil pengujian disimpan dalam file `reports/benchmark_report.json`.
+
+### 7.4 Validasi Backend
+
+Pengujian mencakup:
+- Koneksi DuckDB.
+- Validasi filter.
+- Query KPI.
+- Agregasi temporal dan spasial.
+- Distribusi pembayaran.
+- Analisis congestion pricing.
+- Transformasi Polars.
+- Deteksi anomali.
+
+Validasi backend dilakukan melalui pengujian query analitik dan pemeriksaan hasil transformasi data. Berdasarkan hasil benchmark, enam query representatif berhasil dieksekusi, meliputi perhitungan KPI, agregasi temporal, ringkasan wilayah, pencarian top 10 zona, distribusi kategori pembayaran, dan analisis pola berdasarkan jam.
+
+Hasil query menunjukkan bahwa agregasi temporal menghasilkan 90 baris, ringkasan wilayah menghasilkan 8 baris, top 10 zona menghasilkan 10 baris, distribusi kategori menghasilkan 5 baris, dan pola jam menghasilkan 168 baris.
+
+Pengujian tambahan terhadap koneksi DuckDB, validasi filter, transformasi Polars, serta deteksi anomali perlu mengacu pada hasil pengujian masing-masing sebelum dinyatakan berhasil.

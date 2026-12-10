@@ -1,0 +1,32 @@
+[
+  {
+    "query": "KPI",
+    "waktu_detik": 0.2798,
+    "jumlah_baris_hasil": null
+  },
+  {
+    "query": "Agregasi temporal",
+    "waktu_detik": 0.2236,
+    "jumlah_baris_hasil": 90
+  },
+  {
+    "query": "Ringkasan wilayah",
+    "waktu_detik": 0.256,
+    "jumlah_baris_hasil": 8
+  },
+  {
+    "query": "Top 10 zona",
+    "waktu_detik": 0.159,
+    "jumlah_baris_hasil": 10
+  },
+  {
+    "query": "Distribusi kategori",
+    "waktu_detik": 0.1525,
+    "jumlah_baris_hasil": 5
+  },
+  {
+    "query": "Pola jam",
+    "waktu_detik": 0.2027,
+    "jumlah_baris_hasil": 168
+  }
+]
