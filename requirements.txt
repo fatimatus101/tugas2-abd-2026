@@ -1,10 +1,8 @@
-duckdb>=1.0
-pyarrow>=15.0
-pandas>=2.0
-pyyaml>=6.0
-requests>=2.31
-tqdm>=4.66
-streamlit>=1.35
-plotly>=5.20
-# Phase 2 (modeling):
-scikit-learn>=1.4
+streamlit>=1.50.0
+duckdb>=1.1.0
+polars>=1.6.0
+plotly>=5.24.0
+altair>=5.3.0
+pyarrow>=17.0.0
+numpy>=1.26.0
+scikit-learn>=1.5.0
