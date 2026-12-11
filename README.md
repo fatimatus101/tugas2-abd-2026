@@ -245,3 +245,119 @@ Wajib diisi oleh seluruh kelompok:
 - **Jika Ya, sebutkan alat yang digunakan:** [Sebutkan alat]
 - **Komponen mana yang dibantu AI:** [Misal: saran kueri SQL window function, perbaikan CSS layout]
 - **Komitmen Tim:** Seluruh anggota tim memahami sepenuhnya kode yang diserahkan dan bertanggung jawab penuh atas integritas serta fungsionalitas aplikasi saat evaluasi/presentasi.
+
+
+# Yellow Taxi Data Explorer — NYC TLC Q1 2025
+
+Dashboard analitik interaktif untuk mengeksplorasi perjalanan NYC TLC Yellow Taxi periode Januari–Maret 2025. Aplikasi menggunakan Streamlit, DuckDB, Polars, Plotly, GeoPandas, dan data resmi NYC Taxi & Limousine Commission.
+
+## Fitur dashboard
+
+- KPI total perjalanan, rata-rata tarif, hari tersibuk, dan perubahan volume Januari–Maret.
+- Filter borough, zona penjemputan, kategori pembayaran, tanggal, dan metrik.
+- Tren harian, mingguan, bulanan, serta moving average 7 hari.
+- Distribusi kategori pembayaran, box plot sampel, dan deteksi anomali IQR.
+- Analisis borough dan zona serta peta choropleth taxi zones.
+- Tabel detail dan unduhan CSV dengan batas maksimum 1.000 baris.
+
+## Sumber data
+
+- NYC TLC Trip Record Data: https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page
+- Yellow Taxi Parquet: `https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_2025-MM.parquet`
+- Taxi Zone Lookup: https://d37ci6vzurychx.cloudfront.net/misc/taxi_zone_lookup.csv
+- Taxi Zones Shapefile: https://d37ci6vzurychx.cloudfront.net/misc/taxi_zones.zip
+
+File mentah dan hasil olahan disimpan di `data/raw/` dan `data/processed/`. File dataset tidak disimpan di GitHub. Saat aplikasi berjalan tanpa Parquet bersih, backend akan mengunduh data mentah dan membentuk `data/processed/trips_2025q1.parquet`. Shapefile diunduh dan diekstrak otomatis saat bagian peta dijalankan.
+
+## Menjalankan secara lokal
+
+Dari root repository:
+
+```powershell
+python -m pip install -r requirements.txt
+python -m src.download_data
+python -m src.cleaning.clean
+python -m src.download_data --shapefile-only
+streamlit run app.py
+```
+
+Jika `data/processed/trips_2025q1.parquet` sudah tersedia dan valid, tidak perlu menjalankan ulang pengunduhan maupun pembersihan data.
+
+Buka `http://localhost:8501`.
+
+## Menjalankan dengan Docker
+
+Bangun image:
+
+```powershell
+docker build -t nyc-yellow-taxi:render .
+```
+
+Jalankan lokal. Port container mengikuti default Render (`10000`), sedangkan port lokal tetap `7860`:
+
+```powershell
+docker run --rm -p 7860:10000 nyc-yellow-taxi:render
+```
+
+Buka `http://localhost:7860`. Untuk uji awal tanpa volume, jangan tambahkan `-v`; container akan mengunduh data ke filesystem container. Dockerfile menjalankan aplikasi sebagai user non-root `appuser` (UID 10001), dan direktori runtime `/app/data` serta `/app/reports` dimiliki user tersebut.
+
+## Deployment — Render
+
+Aplikasi dideploy sebagai **Render Web Service** menggunakan Dockerfile di root repository.
+
+Pengaturan yang digunakan:
+
+- Runtime: Docker
+- Dockerfile path: `./Dockerfile`
+- Docker context: `.`
+- Instance plan: Free
+- Health check path: `/_stcore/health`
+- Port: `$PORT` (default Render `10000`)
+- Auto deploy: aktif setelah perubahan pada branch deployment
+
+Alternatif konfigurasi melalui Render Blueprint tersedia di `render.yaml`.
+
+### Catatan penting Render Free
+
+Render Free menggunakan 0.1 CPU dan 512 MB RAM. Service dapat spin down setelah 15 menit tanpa traffic masuk, dan request berikutnya memicu cold start. Filesystem default bersifat ephemeral; data hasil unduhan dapat hilang setelah restart atau redeploy. Karena itu aplikasi harus mampu mengunduh dan menyiapkan dataset kembali.
+
+GitHub Actions disiapkan untuk mengirim request health-check berkala. Tambahkan repository secret bernama `RENDER_URL` yang berisi URL dasar service, misalnya `https://nama-service.onrender.com` (tanpa garis miring di akhir). Workflow berjalan setiap 14 menit agar memiliki sedikit margin terhadap batas idle 15 menit. Jadwal GitHub Actions dapat tertunda atau terlewat saat beban tinggi, sehingga mekanisme ini bersifat best-effort dan tidak menjamin service selalu aktif.
+
+Satu service yang terus aktif selama sebulan memakai hampir seluruh kuota 750 free instance-hours per workspace. Pantau pemakaian pada dashboard Render. Jangan menganggap Render Free sebagai layanan production dengan uptime terjamin.
+
+## Struktur inti repository
+
+```text
+.
+├── .github/workflows/
+│   ├── lint_check.yml
+│   └── render_keepalive.yml
+├── data/
+│   ├── raw/                 # dataset mentah; tidak di-commit
+│   └── processed/           # Parquet bersih; tidak di-commit
+├── docs/architecture.md
+├── reports/
+├── src/
+│   ├── cleaning/clean.py
+│   ├── download_data.py
+│   └── queries.py
+├── app.py
+├── Dockerfile
+├── render.yaml
+└── requirements.txt
+```
+
+## Informasi kelompok dan pengumpulan
+
+- Repository: isi URL repository GitHub kelompok.
+- Live Dashboard: isi URL `https://<nama-service>.onrender.com` setelah deployment berhasil.
+- Video demo (3–5 menit): isi tautan setelah video dibuat.
+- Identitas dan kontribusi anggota: lihat `identitas.md`.
+
+## Pernyataan penggunaan AI
+
+Isi sesuai penggunaan aktual kelompok:
+- Apakah menggunakan AI: [Ya/Tidak]
+- Alat yang digunakan: [Isi]
+- Komponen yang dibantu: [Isi]
+- Seluruh anggota bertanggung jawab memahami kode dan hasil yang diserahkan.

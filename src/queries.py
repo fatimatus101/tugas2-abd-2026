@@ -18,20 +18,28 @@ INTERVAL_VALID = {"hour", "day", "week", "month"}
 
 # Persiapan data 
 def siapkan_data(path: Path = PATH_BERSIH) -> Path:
-    """Pastikan file Parquet bersih ada. Jika belum: unduh data mentah lalu bersihkan."""
+    """Pastikan file Parquet bersih tersedia."""
     path = Path(path)
+
+    # Jika data bersih sudah ada, langsung gunakan.
     if path.exists():
         return path
-    if not list(RAW_DIR.glob("yellow_tripdata_*.parquet")):
-        from src.ingestion import download_data as dl
 
-        RAW_DIR.mkdir(parents=True, exist_ok=True)
-        file_unduh = [f"trip-data/yellow_tripdata_{b}.parquet" for b in dl.DEFAULT_MONTHS]
-        file_unduh.append("misc/taxi_zone_lookup.csv")
-        for f in file_unduh:
-            url = f"{dl.BASE_URL}/{f}"
-            dl.download(url, RAW_DIR / Path(f).name, dl.remote_size(url))
+    # Pastikan seluruh file mentah dan lookup zona tersedia.
+    file_wajib = [
+        "yellow_tripdata_2025-01.parquet",
+        "yellow_tripdata_2025-02.parquet",
+        "yellow_tripdata_2025-03.parquet",
+        "taxi_zone_lookup.csv",
+    ]
+
+    if not all((RAW_DIR / nama).exists() for nama in file_wajib):
+        from src import download_data as dl
+        dl.download_all()
+
+    # Bersihkan data mentah hanya jika data bersih belum tersedia.
     bersihkan(RAW_DIR, path)
+
     return path
 
 
