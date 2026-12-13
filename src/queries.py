@@ -1,7 +1,7 @@
 """Lapisan kueri (backend) dashboard NYC Yellow Taxi Jan-Mar 2025"""
 
 from __future__ import annotations
-
+import os
 import time
 from datetime import date
 from pathlib import Path
@@ -11,6 +11,51 @@ import polars as pl
 
 from src.cleaning.clean import PATH_BERSIH, RAW_DIR, bersihkan
 
+def get_data_source(local_path=None):
+    """
+    Menentukan sumber dataset secara dinamis.
+
+    Mode:
+    - local       : menggunakan Parquet lokal
+    - huggingface : menggunakan Parquet Hugging Face
+    """
+
+    source = os.getenv("DATA_SOURCE", "local").lower()
+
+    if source == "local":
+        if local_path is None:
+            from src.cleaning.clean import PATH_BERSIH
+            local_path = PATH_BERSIH
+
+        path = Path(local_path)
+
+        if not path.exists():
+            raise FileNotFoundError(
+                f"Dataset lokal tidak ditemukan: {path}"
+            )
+
+        return str(path.resolve())
+
+    elif source == "huggingface":
+        hf_path = os.getenv("HF_PARQUET_PATH", "").strip()
+
+        if not hf_path:
+            raise ValueError(
+                "HF_PARQUET_PATH belum dikonfigurasi."
+            )
+
+        if not hf_path.startswith("hf://datasets/"):
+            raise ValueError(
+                "Path Hugging Face harus menggunakan "
+                "format hf://datasets/..."
+            )
+
+        return hf_path
+
+    else:
+        raise ValueError(
+            f"DATA_SOURCE tidak valid: {source}"
+        )
 KOLOM_GRUP = {"wilayah", "borough", "kategori"}
 KOLOM_METRIK = {"nilai_metrik", "durasi_menit", "trip_distance", "total_amount", "tip_amount"}
 INTERVAL_VALID = {"hour", "day", "week", "month"}
@@ -44,12 +89,53 @@ def siapkan_data(path: Path = PATH_BERSIH) -> Path:
 
 
 # Koneksi
-def buat_koneksi(path: Path = PATH_BERSIH) -> duckdb.DuckDBPyConnection:
-    """Koneksi DuckDB in-memory dengan VIEW `transaksi` di atas Parquet bersih."""
-    siapkan_data(path)
+
+def buat_koneksi(
+    path: Path = PATH_BERSIH
+) -> duckdb.DuckDBPyConnection:
+    """
+    Membuat koneksi DuckDB dan VIEW transaksi.
+
+    Mendukung:
+    1. Parquet lokal
+    2. Hugging Face Parquet (hf://)
+    """
+
+    source_path = get_data_source(
+        local_path=path
+    )
+
+    # Persiapan otomatis hanya untuk sumber lokal.
+    if source_path.startswith("hf://"):
+        pass
+    else:
+        siapkan_data(Path(source_path))
+
     con = duckdb.connect()
-    con.execute(f"CREATE OR REPLACE VIEW transaksi AS SELECT * FROM read_parquet('{Path(path).as_posix()}')")
-    return con
+
+    try:
+        # Escape tanda petik tunggal pada path.
+        safe_path = source_path.replace("'", "''")
+
+        con.execute(
+            f"""
+            CREATE OR REPLACE VIEW transaksi AS
+            SELECT *
+            FROM read_parquet('{safe_path}')
+            """
+        )
+
+        # Validasi bahwa VIEW berhasil dibuat.
+        con.execute(
+            "SELECT 1 FROM transaksi LIMIT 1"
+        )
+
+        return con
+
+    except Exception:
+        con.close()
+        raise
+
 
 
 def _execute_to_polars(con: duckdb.DuckDBPyConnection, sql: str, params: list | None = None) -> pl.DataFrame:
@@ -63,23 +149,68 @@ def _execute_to_polars(con: duckdb.DuckDBPyConnection, sql: str, params: list | 
 
 
 # Filter sebagai klausa WHERE berparameter
-def bangun_filter(borough=None, wilayah=None, kategori=None,
-                  tgl_awal: date | None = None, tgl_akhir: date | None = None) -> tuple[str, list]:
-    """Mengubah pilihan sidebar menjadi (klausa WHERE, daftar parameter).
-    Contoh: bangun_filter(borough=("Manhattan",)) -> ("WHERE borough IN (?)", ["Manhattan"])"""
-    syarat, params = [], []
-    for kolom, nilai in (("borough", borough), ("wilayah", wilayah), ("kategori", kategori)):
-        if nilai:
-            syarat.append(f"{kolom} IN ({', '.join('?' * len(nilai))})")
-            params += list(nilai)
+
+def bangun_filter(
+    borough=None,
+    wilayah=None,
+    kategori=None,
+    tgl_awal: date | None = None,
+    tgl_akhir: date | None = None
+) -> tuple[str, list]:
+
+    syarat = []
+    params = []
+
+    filter_columns = {
+        "borough": borough,
+        "wilayah": wilayah,
+        "kategori": kategori
+    }
+
+    for kolom, nilai in filter_columns.items():
+
+        if nilai is None:
+            continue
+
+        if isinstance(nilai, str):
+            nilai = [nilai]
+        else:
+            nilai = list(nilai)
+
+        nilai = [v for v in nilai if v is not None]
+
+        if not nilai:
+            continue
+
+        placeholders = ", ".join(["?"] * len(nilai))
+
+        syarat.append(
+            f"{kolom} IN ({placeholders})"
+        )
+
+        params.extend(nilai)
+
+    if tgl_awal and tgl_akhir:
+        if tgl_awal > tgl_akhir:
+            raise ValueError(
+                "Tanggal awal tidak boleh melebihi tanggal akhir."
+            )
+
     if tgl_awal:
         syarat.append("tanggal >= ?")
         params.append(tgl_awal)
+
     if tgl_akhir:
         syarat.append("tanggal <= ?")
         params.append(tgl_akhir)
-    where = ("WHERE " + " AND ".join(syarat)) if syarat else ""
+
+    where = (
+        "WHERE " + " AND ".join(syarat)
+        if syarat else ""
+    )
+
     return where, params
+
 
 
 # Kueri dashboard (DuckDB)

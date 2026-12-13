@@ -92,7 +92,7 @@ Kelompok 2 orang: salah satu anggota merangkap **Repo & Deploy Maintainer**.
 ## Tautan Produk Data
 
 - **Live Dashboard (Streamlit Community Cloud):** `https://[nama-app].streamlit.app`
-- **Dataset Olahan (HuggingFace Datasets):** `https://huggingface.co/datasets/[username_hf]/[nama_dataset]`
+- **Dataset Olahan (HuggingFace Datasets):** `https://huggingface.co/datasets/FarrelElian/trips_2025q1/trips_2025q1.parquet`
 - **Video Demo (3–5 Menit):** `https://youtu.be/[video_id]` atau Google Drive Link
 
 ---
@@ -272,7 +272,7 @@ File mentah dan hasil olahan disimpan di `data/raw/` dan `data/processed/`. File
 ## Menjalankan secara lokal
 
 Dari root repository:
-
+Tahapan pertama :
 ```powershell
 python -m pip install -r requirements.txt
 python -m src.download_data
@@ -280,6 +280,17 @@ python -m src.cleaning.clean
 python -m src.download_data --shapefile-only
 streamlit run app.py
 ```
+Tahapan Kedua :
+> python -m venv venv
+> .\venv\Scripts\Activate.ps1
+> python -m pip install --upgrade pip
+> pip install -r requirements.txt
+
+> $env:DATA_SOURCE="huggingface"
+> $env:HF_PARQUET_PATH="hf://datasets/FarrelElian/trips_2025q1/trips_2025q1.parquet"
+
+> streamlit run app.py
+
 
 Jika `data/processed/trips_2025q1.parquet` sudah tersedia dan valid, tidak perlu menjalankan ulang pengunduhan maupun pembersihan data.
 
