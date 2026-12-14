@@ -267,23 +267,35 @@ Dashboard analitik interaktif untuk mengeksplorasi perjalanan NYC TLC Yellow Tax
 - Taxi Zone Lookup: https://d37ci6vzurychx.cloudfront.net/misc/taxi_zone_lookup.csv
 - Taxi Zones Shapefile: https://d37ci6vzurychx.cloudfront.net/misc/taxi_zones.zip
 
-File mentah dan hasil olahan disimpan di `data/raw/` dan `data/processed/`. File dataset tidak disimpan di GitHub. Saat aplikasi berjalan tanpa Parquet bersih, backend akan mengunduh data mentah dan membentuk `data/processed/trips_2025q1.parquet`. Shapefile diunduh dan diekstrak otomatis saat bagian peta dijalankan.
+File mentah dan hasil olahan disimpan di `data/raw/` dan `data/processed/` dan tidak disimpan di GitHub. Saat aplikasi berjalan tanpa Parquet bersih, backend akan mengunduh data mentah dan membentuk `data/processed/trips_2025q1.parquet`. Shapefile diunduh dan diekstrak otomatis saat bagian peta dijalankan.
 
-## Menjalankan secara lokal
-
-Dari root repository:
+## Menjalankan Sumber data lokal
 
 ```powershell
-python -m pip install -r requirements.txt
-python -m src.download_data
-python -m src.cleaning.clean
-python -m src.download_data --shapefile-only
+$env:DATA_SOURCE="local"
 streamlit run app.py
 ```
 
-Jika `data/processed/trips_2025q1.parquet` sudah tersedia dan valid, tidak perlu menjalankan ulang pengunduhan maupun pembersihan data.
+Jika Parquet bersih belum tersedia terotomatisasi backend mencoba menyiapkan data lokal melalui downloader dan pipeline cleaning proyek.
 
-Buka `http://localhost:8501`.
+## Menjalankan Sumber data Hugging Face
+
+```powershell
+$env:DATA_SOURCE="huggingface"
+$env:HF_PARQUET_PATH="hf://datasets/FarrelElian/trips_2025q1/trips_2025q1.parquet"
+pip install huggingface_hub
+streamlit run app.py
+```
+
+## Evaluasi baseline forecasting
+
+Setelah file Parquet lokal tersedia:
+
+```powershell
+python scripts/evaluate_forecast.py --parquet data/processed/trips_2025q1.parquet
+```
+
+Hasil evaluasi disimpan ke `reports/forecast_evaluation.json`.
 
 ## Menjalankan dengan Docker
 

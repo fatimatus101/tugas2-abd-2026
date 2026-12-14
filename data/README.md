@@ -40,6 +40,13 @@ curl -L -o data/raw/taxi_zone_lookup.csv https://d37ci6vzurychx.cloudfront.net/m
 
 File disimpan di `data/raw/`, yang sudah diabaikan oleh `.gitignore`.
 
+Setelah Parquet bersih tersedia, jalankan dari root repository:
+
+```bash
+python scripts/evaluate_forecast.py --parquet data/processed/trips_2025q1.parquet
+```
+
+Evaluasi menggunakan pemisahan kronologis 80% hari awal sebagai data latih dan 20% hari akhir sebagai data uji. Baseline memprediksi jumlah perjalanan dengan rerata historis untuk weekday yang sama. Metrik yang dilaporkan adalah MAE dan RMSE. Ini merupakan baseline pembanding, bukan klaim model produksi.
 ---
 
 ## Skema Struktur Kolom Data

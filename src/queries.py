@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import re
 import time
 from datetime import date
 from pathlib import Path
@@ -16,39 +18,102 @@ KOLOM_METRIK = {"nilai_metrik", "durasi_menit", "trip_distance", "total_amount",
 INTERVAL_VALID = {"hour", "day", "week", "month"}
 
 
-# Persiapan data 
-def siapkan_data(path: Path = PATH_BERSIH) -> Path:
-    """Pastikan file Parquet bersih tersedia."""
-    path = Path(path)
+# Konfigurasi sumber data -----------------------------------------------------
 
-    # Jika data bersih sudah ada, langsung gunakan.
+def get_data_source() -> str:
+    """Ambil sumber data dari environment setiap kali koneksi dibuat."""
+    source = os.getenv("DATA_SOURCE", "local").strip().lower()
+    if source not in {"local", "huggingface"}:
+        raise ValueError(
+            f"DATA_SOURCE tidak valid: {source!r}. Gunakan 'local' atau 'huggingface'."
+        )
+    return source
+
+
+def _huggingface_file() -> Path:
+    """Unduh/cache Parquet dari HF dan kembalikan path lokal untuk DuckDB."""
+    hf_path = os.getenv("HF_PARQUET_PATH", "").strip()
+    if not hf_path:
+        raise ValueError(
+            "DATA_SOURCE='huggingface' tetapi HF_PARQUET_PATH belum diisi. "
+            "Contoh: hf://datasets/OWNER/REPO/nama_file.parquet"
+        )
+
+    # Format yang didukung: hf://datasets/OWNER/REPO/path/file.parquet
+    match = re.fullmatch(r"hf://datasets/([^/]+)/([^/]+)/(.+)", hf_path)
+    if match:
+        repo_id, filename = f"{match.group(1)}/{match.group(2)}", match.group(3)
+        try:
+            from huggingface_hub import hf_hub_download
+        except ImportError as exc:
+            raise ImportError(
+                "Sumber Hugging Face memerlukan paket huggingface_hub. "
+                "Pasang dengan: pip install huggingface_hub"
+            ) from exc
+        cached = hf_hub_download(
+            repo_id=repo_id, filename=filename, repo_type="dataset"
+        )
+        return Path(cached)
+
+    # Juga izinkan URL resolve langsung, yang dapat dibaca DuckDB httpfs.
+    if hf_path.startswith(("https://", "http://")):
+        return Path(hf_path)
+    raise ValueError(
+        "Format HF_PARQUET_PATH tidak dikenali. Gunakan "
+        "hf://datasets/OWNER/REPO/nama_file.parquet atau URL HTTPS file."
+    )
+
+
+# Persiapan data lokal
+
+def siapkan_data(path: Path = PATH_BERSIH) -> Path:
+    """Pastikan Parquet bersih lokal tersedia; tidak dijalankan untuk sumber HF."""
+    if get_data_source() == "huggingface":
+        raise RuntimeError(
+            "siapkan_data() hanya untuk sumber lokal; buat_koneksi() menangani HF."
+        )
+
+    path = Path(path)
     if path.exists():
         return path
 
-    # Pastikan seluruh file mentah dan lookup zona tersedia.
     file_wajib = [
         "yellow_tripdata_2025-01.parquet",
         "yellow_tripdata_2025-02.parquet",
         "yellow_tripdata_2025-03.parquet",
         "taxi_zone_lookup.csv",
     ]
-
     if not all((RAW_DIR / nama).exists() for nama in file_wajib):
         from src import download_data as dl
         dl.download_all()
 
-    # Bersihkan data mentah hanya jika data bersih belum tersedia.
     bersihkan(RAW_DIR, path)
-
+    if not path.exists():
+        raise FileNotFoundError(f"Proses cleaning selesai tetapi file tidak ditemukan: {path}")
     return path
 
 
 # Koneksi
-def buat_koneksi(path: Path = PATH_BERSIH) -> duckdb.DuckDBPyConnection:
-    """Koneksi DuckDB in-memory dengan VIEW `transaksi` di atas Parquet bersih."""
-    siapkan_data(path)
+
+def buat_koneksi(path: Path | None = None) -> duckdb.DuckDBPyConnection:
+    """Buat view DuckDB `transaksi` dari Parquet lokal atau dataset Hugging Face."""
+    source_type = get_data_source()
+    if source_type == "huggingface":
+        source_path = _huggingface_file()
+    else:
+        source_path = siapkan_data(Path(path) if path is not None else PATH_BERSIH)
+
+    # Path lokal hasil cache HF maupun lokal di-escape agar aman pada SQL literal.
+    source = str(source_path).replace("\\", "/").replace("'", "''")
     con = duckdb.connect()
-    con.execute(f"CREATE OR REPLACE VIEW transaksi AS SELECT * FROM read_parquet('{Path(path).as_posix()}')")
+    try:
+        con.execute(
+            f"CREATE OR REPLACE VIEW transaksi AS "
+            f"SELECT * FROM read_parquet('{source}', union_by_name = true)"
+        )
+    except Exception:
+        con.close()
+        raise
     return con
 
 

@@ -1,0 +1,15 @@
+{
+  "metode": "baseline_rata_rata_hari_dalam_minggu",
+  "jumlah_hari": 90,
+  "hari_latih": 72,
+  "hari_uji": 18,
+  "tanggal_latih_awal": "2025-01-01",
+  "tanggal_latih_akhir": "2025-03-13",
+  "tanggal_uji_awal": "2025-03-14",
+  "tanggal_uji_akhir": "2025-03-31",
+  "metrik": {
+    "mae": 9731.22121212121,
+    "rmse": 11398.67193534709
+  },
+  "catatan": "Baseline evaluasi kronologis; nilai metrik bukan klaim performa model produksi."
+}
