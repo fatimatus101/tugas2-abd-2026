@@ -37,6 +37,30 @@ KATEGORI = """
 """
 
 
+KOLOM_WAJIB = ("timestamp", "PULocationID", "DOLocationID", "payment_type", "trip_distance", "nilai_metrik")
+KOLOM_DEDUP = ('"timestamp"', "PULocationID", "DOLocationID", "payment_type", "passenger_count", "trip_distance", "nilai_metrik", "total_amount", "tip_amount")
+
+
+def ringkasan_kualitas(con, nama_view: str = "mentah") -> dict:
+    """Hitung null kolom wajib dan duplikat identitas perjalanan."""
+    if not nama_view.replace("_", "").isalnum():
+        raise ValueError("Nama view tidak valid.")
+    null_counts = {
+        kolom: con.execute(f'SELECT count(*) FROM "{nama_view}" WHERE "{kolom}" IS NULL').fetchone()[0]
+        for kolom in KOLOM_WAJIB
+    }
+    partition = ", ".join(KOLOM_DEDUP)
+    total, unik = con.execute(
+        f'SELECT (SELECT count(*) FROM "{nama_view}"), '
+        f'(SELECT count(*) FROM (SELECT DISTINCT {partition} FROM "{nama_view}"))'
+    ).fetchone()
+    null_rows = con.execute(
+        f'SELECT count(*) FROM "{nama_view}" WHERE ' + " OR ".join(f'"{c}" IS NULL' for c in KOLOM_WAJIB)
+    ).fetchone()[0]
+    return {"null_per_kolom_wajib": null_counts, "baris_dengan_null_wajib": null_rows,
+            "duplikat_identitas_perjalanan": total - unik}
+
+
 def bersihkan(raw_dir: Path = RAW_DIR, path_out: Path = PATH_BERSIH) -> dict:
     """Membaca Parquet mentah, membuang baris tidak wajar, lalu menulis Parquet bersih."""
     pola = (Path(raw_dir) / "yellow_tripdata_*.parquet").as_posix()
@@ -63,7 +87,8 @@ def bersihkan(raw_dir: Path = RAW_DIR, path_out: Path = PATH_BERSIH) -> dict:
 
     #  berapa baris yang gagal di tiap aturan (satu baris bisa gagal di >1 aturan)
     n_mentah = con.execute("SELECT count(*) FROM mentah").fetchone()[0]
-    laporan = {"baris_mentah": n_mentah, "baris_gagal_per_aturan": {}}
+    kualitas = ringkasan_kualitas(con)
+    laporan = {"baris_mentah": n_mentah, "kualitas_data": kualitas, "baris_gagal_per_aturan": {}}
     for nama, syarat in ATURAN.items():
         n_gagal = con.execute(f"SELECT count(*) FROM mentah WHERE NOT ({syarat}) OR ({syarat}) IS NULL").fetchone()[0]
         laporan["baris_gagal_per_aturan"][nama] = {"jumlah": n_gagal, "persen": round(100 * n_gagal / n_mentah, 2)}
@@ -91,6 +116,16 @@ def bersihkan(raw_dir: Path = RAW_DIR, path_out: Path = PATH_BERSIH) -> dict:
             LEFT JOIN read_csv('{zona}') z ON m.PULocationID = z.LocationID
 
             WHERE {semua_syarat}
+              AND m."timestamp" IS NOT NULL
+              AND m.PULocationID IS NOT NULL
+              AND m.DOLocationID IS NOT NULL
+              AND m.payment_type IS NOT NULL
+            QUALIFY row_number() OVER (
+                PARTITION BY m."timestamp", m.PULocationID, m.DOLocationID,
+                    m.payment_type, m.passenger_count, m.trip_distance,
+                    m.nilai_metrik, m.total_amount, m.tip_amount
+                ORDER BY m."timestamp"
+            ) = 1
             ORDER BY m."timestamp"
         ) TO '{Path(path_out).as_posix()}' (FORMAT parquet, COMPRESSION zstd, ROW_GROUP_SIZE 122880)
     """)
@@ -98,6 +133,8 @@ def bersihkan(raw_dir: Path = RAW_DIR, path_out: Path = PATH_BERSIH) -> dict:
     n_bersih = con.execute(f"SELECT count(*) FROM read_parquet('{Path(path_out).as_posix()}')").fetchone()[0]
     laporan["baris_bersih"] = n_bersih
     laporan["baris_dibuang"] = n_mentah - n_bersih
+    laporan["baris_dibuang_karena_null_wajib"] = kualitas["baris_dengan_null_wajib"]
+    laporan["duplikat_terdeteksi"] = kualitas["duplikat_identitas_perjalanan"]
     laporan["persen_dibuang"] = round(100 * (n_mentah - n_bersih) / n_mentah, 2)
     laporan["ukuran_file_bersih_mb"] = round(Path(path_out).stat().st_size / 1e6, 1)
     con.close()

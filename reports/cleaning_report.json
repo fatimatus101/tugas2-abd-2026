@@ -1,5 +1,17 @@
 {
   "baris_mentah": 11198026,
+  "kualitas_data": {
+    "null_per_kolom_wajib": {
+      "timestamp": 0,
+      "PULocationID": 0,
+      "DOLocationID": 0,
+      "payment_type": 0,
+      "trip_distance": 0,
+      "nilai_metrik": 0
+    },
+    "baris_dengan_null_wajib": 0,
+    "duplikat_identitas_perjalanan": 6
+  },
   "baris_gagal_per_aturan": {
     "waktu_di_luar_jan_mar_2025": {
       "jumlah": 25,
@@ -18,8 +30,10 @@
       "persen": 4.82
     }
   },
-  "baris_bersih": 10351961,
-  "baris_dibuang": 846065,
+  "baris_bersih": 10351958,
+  "baris_dibuang": 846068,
+  "baris_dibuang_karena_null_wajib": 0,
+  "duplikat_terdeteksi": 6,
   "persen_dibuang": 7.56,
   "ukuran_file_bersih_mb": 117.9
 }

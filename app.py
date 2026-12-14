@@ -14,7 +14,6 @@ from src import download_data
 from src import queries as q
 
 ROOT = Path(__file__).resolve().parent
-CLEAN_DATA = ROOT / "data" / "processed" / "trips_2025q1.parquet"
 INK = "#172B4D"
 MUTED = "#667085"
 ACCENT = "#2563EB"
@@ -48,9 +47,10 @@ st.markdown(
 @st.cache_resource(show_spinner="Menyiapkan dataset NYC Yellow Taxi...")
 def connection():
     """Siapkan Parquet bersih bila belum ada, lalu buat koneksi DuckDB."""
-    # q.buat_koneksi() memanggil q.siapkan_data(): jika Parquet bersih belum ada,
-    # backend akan mengunduh data mentah yang belum tersedia lalu menjalankan cleaning.
-    return q.buat_koneksi(CLEAN_DATA)
+    # Backend memilih sumber berdasarkan DATA_SOURCE.
+    # Sumber lokal akan menyiapkan Parquet bila belum tersedia;
+    # sumber Hugging Face akan mengambil file dari HF_PARQUET_PATH.
+    return q.buat_koneksi()
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -123,8 +123,8 @@ try:
 except Exception as exc:
     st.error(f"Dataset atau koneksi backend belum siap: {exc}")
     st.info(
-        "Backend mencoba menyiapkan data secara otomatis. Periksa ketersediaan "
-        "data/raw, akses unduhan TLC, dan modul src.cleaning.clean jika masalah berlanjut."
+        "Periksa DATA_SOURCE dan konfigurasi HF_PARQUET_PATH jika memakai Hugging Face. "
+        "Untuk sumber lokal, pastikan akses unduhan TLC dan modul src.cleaning.clean tersedia."
     )
     st.stop()
 
