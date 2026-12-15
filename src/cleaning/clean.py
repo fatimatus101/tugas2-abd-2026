@@ -13,6 +13,8 @@ from pathlib import Path
 
 import duckdb
 
+from src.db_config import konfigurasi_duckdb
+
 ROOT = Path(__file__).resolve().parents[2]
 RAW_DIR = ROOT / "data" / "raw"
 PATH_BERSIH = ROOT / "data" / "processed" / "trips_2025q1.parquet"
@@ -66,6 +68,7 @@ def bersihkan(raw_dir: Path = RAW_DIR, path_out: Path = PATH_BERSIH) -> dict:
     pola = (Path(raw_dir) / "yellow_tripdata_*.parquet").as_posix()
     zona = (Path(raw_dir) / "taxi_zone_lookup.csv").as_posix()
     con = duckdb.connect()
+    konfigurasi_duckdb(con)
 
     # View data mentah: ganti nama kolom + hitung durasi 
     con.execute(f"""

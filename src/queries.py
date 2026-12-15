@@ -12,6 +12,7 @@ import duckdb
 import polars as pl
 
 from src.cleaning.clean import PATH_BERSIH, RAW_DIR, bersihkan
+from src.db_config import konfigurasi_duckdb
 
 KOLOM_GRUP = {"wilayah", "borough", "kategori"}
 KOLOM_METRIK = {"nilai_metrik", "durasi_menit", "trip_distance", "total_amount", "tip_amount"}
@@ -107,6 +108,7 @@ def buat_koneksi(path: Path | None = None) -> duckdb.DuckDBPyConnection:
     source = str(source_path).replace("\\", "/").replace("'", "''")
     con = duckdb.connect()
     try:
+        konfigurasi_duckdb(con)
         con.execute(
             f"CREATE OR REPLACE VIEW transaksi AS "
             f"SELECT * FROM read_parquet('{source}', union_by_name = true)"
