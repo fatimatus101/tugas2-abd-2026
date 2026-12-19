@@ -91,8 +91,8 @@ Kelompok 2 orang: salah satu anggota merangkap **Repo & Deploy Maintainer**.
 
 ## Tautan Produk Data
 
-- **Live Dashboard (Streamlit Community Cloud):** `https://[nama-app].streamlit.app`
-- **Dataset Olahan (HuggingFace Datasets):** `https://huggingface.co/datasets/[username_hf]/[nama_dataset]`
+- **Live Dashboard (Streamlit Community Cloud):** `https://nyc-taxi-abd.streamlit.app`
+- **Dataset Olahan (HuggingFace Datasets):** `https://huggingface.co/datasets/FarrelElian/trips_2025q1`
 - **Video Demo (3–5 Menit):** `https://youtu.be/[video_id]` atau Google Drive Link
 
 ---
@@ -160,15 +160,45 @@ Streamlit Community Cloud **tidak memakai Docker**: environment dibangun dari `r
 
 Tuliskan minimal 5 temuan yang didukung data dari dashboard (satu butir per temuan, sebutkan angka/grafiknya).
 
-1. [Isi insight 1]
+Tuliskan minimal 5 temuan yang didukung data dari dashboard (satu butir per temuan, sebutkan angka/grafiknya).
 
+1. **Volume perjalanan naik 17,7% dari Januari ke Maret 2025.** Jumlah perjalanan naik dari 3.241.682 (Januari) menjadi 3.296.098 (Februari, +1,68%) dan 3.814.178 (Maret, +15,72%). Grafik moving average 7 hari juga menunjukkan tren naik, dari sekitar 90 ribu perjalanan per hari pada awal Januari menjadi sekitar 125 ribu per hari pada pertengahan Maret. Hari tersibuk adalah 1 Maret 2025 dengan 152.232 perjalanan. *(Kartu KPI; tab Tren temporal: tabel Ringkasan bulanan dan grafik moving average 7 hari)*
+
+2. **Permintaan memuncak pada sore hari kerja dan malam akhir pekan.** Peta panas hari × jam menunjukkan perjalanan paling padat pada pukul 17.00–20.00 di hari kerja, sedangkan pada Sabtu dan Minggu aktivitas tetap tinggi hingga dini hari (pukul 00.00–02.00). Waktu paling sepi adalah dini hari pukul 03.00–05.00 di hari kerja. *(Tab Tren temporal: Pola perjalanan berdasarkan hari dan jam)*
+
+3. **Kartu kredit mendominasi pembayaran (71,9%).** Pembayaran kartu kredit mencakup 71,9% perjalanan, disusul Flex Fare 17,1% dan tunai 10,2%; kategori Sengketa dan Tanpa biaya kurang dari 1%. Karena tip tunai tidak tercatat di data TLC, analisis tip hanya dapat diandalkan untuk perjalanan kartu kredit. *(Tab Distribusi & anomali: Komposisi kategori pembayaran)*
+
+4. **Manhattan adalah pusat permintaan taksi kuning.** Sekitar 9 juta dari 10,35 juta perjalanan (±87%) dimulai di Manhattan, jauh di atas Queens (sekitar 0,8 juta) dan Brooklyn. Zona penjemputan tersibuk adalah Midtown Center (sekitar 480 ribu perjalanan), Upper East Side South, dan Upper East Side North; satu-satunya zona di luar Manhattan dalam 10 besar adalah JFK Airport (sekitar 395 ribu). *(Tab Analisis wilayah: Jumlah perjalanan per borough, 10 zona teratas, dan peta zona)*
+
+5. **Perjalanan bandara menghasilkan tagihan tertinggi.** Hampir seluruh perjalanan dengan total tagihan terbesar berasal dari JFK Airport dan LaGuardia Airport, dengan jarak 60–83 mil dan total tagihan sekitar USD 560–630 per perjalanan, jauh di atas rata-rata tarif seluruh perjalanan sebesar USD 18,38. Tabel yang sama juga memperlihatkan perjalanan janggal (Flatiron, kategori Tanpa biaya, total USD 1.003,62), yang menunjukkan masih ada catatan tidak wajar meskipun data sudah dibersihkan. *(Kartu KPI Rata-rata tarif; tab Data detail: Cuplikan data perjalanan)*
+
+6. **Sekitar 70–78% perjalanan dikenai biaya congestion pricing setelah kebijakan berlaku.** Persentase perjalanan dengan `cbd_congestion_fee` melonjak dari 0% pada hari-hari pertama Januari menjadi sekitar 70–78% per hari sejak 5 Januari 2025, ketika Congestion Relief Zone di Manhattan mulai berlaku, dan stabil hingga akhir Maret. Pada periode yang sama, rata-rata tarif juga naik dari USD 17,91 (Januari) menjadi USD 19,12 (Maret). *(Tab Data detail: Congestion Relief Zone; tab Tren temporal: Ringkasan bulanan)*
+
+7. **Tidak ada hari dengan volume yang tergolong anomali.** Dengan metode IQR (Q1 − 1,5×IQR hingga Q3 + 1,5×IQR), seluruh volume harian Januari–Maret 2025 berada dalam batas normal, sehingga tidak ada titik yang ditandai sebagai anomali. Hari dengan volume terendah, sekitar 75–80 ribu perjalanan, terjadi pada minggu pertama Januari, bertepatan dengan periode libur awal tahun. *(Tab Distribusi & anomali: Deteksi anomali volume harian)*
 ---
 
 ## Etika Data dan UU PDP
 
 Jelaskan apakah dataset memuat data pribadi (UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi), risiko yang mungkin muncul dari dashboard, dan cara tim melindunginya (misalnya anonimisasi, agregasi per wilayah, tidak menampilkan baris individu).
 
-[Isi pembahasan etika data]
+**Apakah dataset memuat data pribadi?** Dataset NYC TLC Yellow Taxi tidak memuat data pribadi secara langsung: tidak ada nama, nomor telepon, nomor kendaraan (medallion), ID pengemudi, maupun koordinat GPS. TLC menyatakan tidak mengumpulkan informasi tentang penumpang. Lokasi hanya tercatat sebagai salah satu dari 263 zona taksi yang kira-kira setara dengan satu lingkungan (neighborhood). Namun, UU No. 27 Tahun 2022 Pasal 1 angka 1 mendefinisikan data pribadi sebagai data tentang orang yang teridentifikasi atau *dapat diidentifikasi* secara tersendiri **atau dikombinasi dengan informasi lainnya**, dan Pasal 4 ayat (3) huruf f memasukkan "Data Pribadi yang dikombinasikan untuk mengidentifikasi seseorang". Karena itu, baris perjalanan individu (waktu jemput hingga detik, zona jemput dan antar, tarif) tetap kami perlakukan sebagai data yang berpotensi dapat diidentifikasi.
+
+**Risiko dari dashboard.** Risiko utamanya adalah re-identifikasi: jika waktu dan zona sebuah perjalanan dicocokkan dengan informasi luar (misalnya foto atau unggahan media sosial seseorang yang naik taksi), perjalanan orang tersebut dapat ditebak. Ini pernah terjadi pada rilis data TLC tahun 2013, ketika hash MD5 nomor medallion berhasil dibongkar sehingga perjalanan dan penghasilan pengemudi terungkap, dan foto publik selebriti dipakai untuk merekonstruksi perjalanan mereka. Risiko lain adalah zona dengan jumlah perjalanan sangat sedikit, karena angka agregatnya lebih mudah dikaitkan ke individu.
+
+**Cara tim melindunginya.**
+- **Agregasi:** KPI, tren, distribusi, dan peta ditampilkan dalam bentuk agregat (per hari, jam, borough, zona, dan jenis pembayaran), bukan per orang.
+- **Pembatasan baris individu:** tabel detail dan unduhan CSV dibatasi maksimum 1.000 baris hasil filter, sehingga dataset lengkap tidak dapat diunduh dari dashboard.
+- **Tanpa penggabungan data luar:** tim tidak menggabungkan data perjalanan dengan sumber lain yang dapat mengidentifikasi orang (media sosial, data pengemudi, dan sejenisnya).
+- **Tujuan terbatas:** data hanya dipakai untuk tujuan akademik (analisis pola permintaan taksi), sejalan dengan prinsip pemrosesan data pribadi yang terbatas dan spesifik dalam UU PDP.
+- **Tidak ada rahasia di repositori:** konfigurasi sumber data disimpan di Secrets Streamlit Community Cloud, sedangkan `.env` dan `.streamlit/secrets.toml` diabaikan oleh `.gitignore`.
+
+**Referensi:**
+1. Undang-Undang Republik Indonesia Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi, Pasal 1 angka 1 dan Pasal 4. JDIH Kemenkeu: https://jdih.kemenkeu.go.id/download/46c17b53-4a45-411c-9b76-c6799e5769fc/UU_Nomor_27_Tahun_2022%20Perlindungan%20Data%20Pribadi.pdf
+2. NYC Taxi & Limousine Commission, "TLC Trip Record Data": https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page
+3. NYC Taxi & Limousine Commission, "Raw Data" (pernyataan bahwa TLC tidak mengumpulkan informasi penumpang): https://www.nyc.gov/site/tlc/about/raw-data.page
+4. NYC Open Data, "NYC Taxi Zones": https://catalog.data.gov/dataset/nyc-taxi-zones
+5. Douriez, M., dkk. (2016). "Anonymizing NYC Taxi Data: Does It Matter?" IEEE DSAA: https://ieeexplore.ieee.org/document/7796899
+6. Pandurangan, V. (2014). "On Taxis and Rainbows: Lessons from NYC's improperly anonymized taxi logs": https://medium.com/@vijayp/f6bc289679a1
 
 ---
 
@@ -299,43 +329,45 @@ Hasil evaluasi disimpan ke `reports/forecast_evaluation.json`.
 
 ## Menjalankan dengan Docker
 
+Dockerfile dipakai untuk menjalankan dashboard secara lokal dan membuktikan reprodusibilitas. 
+
 Bangun image:
 
 ```powershell
-docker build -t nyc-yellow-taxi:render .
+docker build -t bigdata-dashboard .
 ```
 
-Jalankan lokal. Port container mengikuti default Render (`10000`), sedangkan port lokal tetap `7860`:
+Jalankan lokal. Streamlit mendengarkan port `8501`:
 
 ```powershell
-docker run --rm -p 7860:10000 nyc-yellow-taxi:render
+docker run --rm -p 8501:8501 bigdata-dashboard
 ```
 
-Buka `http://localhost:7860`. Untuk uji awal tanpa volume, jangan tambahkan `-v`; container akan mengunduh data ke filesystem container. Dockerfile menjalankan aplikasi sebagai user non-root `appuser` (UID 10001), dan direktori runtime `/app/data` serta `/app/reports` dimiliki user tersebut.
+Buka `http://localhost:8501`. Jika `data/processed/trips_2025q1.parquet` belum ada, container akan mengunduh dan membersihkan data terlebih dahulu. Untuk memakai dataset HuggingFace di dalam container:
 
-## Deployment — Render
+```powershell
+docker run --rm -p 8501:8501 -e DATA_SOURCE=huggingface -e HF_PARQUET_PATH=hf://datasets/FarrelElian/trips_2025q1/trips_2025q1.parquet bigdata-dashboard
+```
 
-Aplikasi dideploy sebagai **Render Web Service** menggunakan Dockerfile di root repository.
-
+## Deployment — Streamlit Community Cloud
+ 
+Aplikasi dideploy ke **Streamlit Community Cloud** langsung dari branch `main` repository ini: https://nyc-taxi-abd.streamlit.app
+ 
 Pengaturan yang digunakan:
-
-- Runtime: Docker
-- Dockerfile path: `./Dockerfile`
-- Docker context: `.`
-- Instance plan: Free
-- Health check path: `/_stcore/health`
-- Port: `$PORT` (default Render `10000`)
-- Auto deploy: aktif setelah perubahan pada branch deployment
-
-Alternatif konfigurasi melalui Render Blueprint tersedia di `render.yaml`.
-
-### Catatan penting Render Free
-
-Render Free menggunakan 0.1 CPU dan 512 MB RAM. Service dapat spin down setelah 15 menit tanpa traffic masuk, dan request berikutnya memicu cold start. Filesystem default bersifat ephemeral; data hasil unduhan dapat hilang setelah restart atau redeploy. Karena itu aplikasi harus mampu mengunduh dan menyiapkan dataset kembali.
-
-GitHub Actions disiapkan untuk mengirim request health-check berkala. Tambahkan repository secret bernama `RENDER_URL` yang berisi URL dasar service, misalnya `https://nama-service.onrender.com` (tanpa garis miring di akhir). Workflow berjalan setiap 14 menit agar memiliki sedikit margin terhadap batas idle 15 menit. Jadwal GitHub Actions dapat tertunda atau terlewat saat beban tinggi, sehingga mekanisme ini bersifat best-effort dan tidak menjamin service selalu aktif.
-
-Satu service yang terus aktif selama sebulan memakai hampir seluruh kuota 750 free instance-hours per workspace. Pantau pemakaian pada dashboard Render. Jangan menganggap Render Free sebagai layanan production dengan uptime terjamin.
+ 
+- Repository: `fatimatus101/tugas2-abd-2026`, branch `main`, main file `app.py`
+- Python version: 3.12 (sama dengan CI dan Dockerfile)
+- Paket Python: `requirements.txt`
+- Secrets (diisi di **Manage app → Settings → Secrets**, tidak disimpan di repository):
+ 
+```toml
+DATA_SOURCE = "huggingface"
+HF_PARQUET_PATH = "hf://datasets/FarrelElian/trips_2025q1/trips_2025q1.parquet"
+```
+ 
+### Menjaga dashboard tetap aktif
+ 
+Aplikasi Streamlit Community Cloud tidur jika tidak dikunjungi sekitar 12 jam. Workflow `.github/workflows/jaga_app_aktif.yml` membuka dashboard secara berkala (setiap 6 jam) memakai variabel repository `STREAMLIT_URL` (**Settings → Secrets and variables → Actions → Variables**). Jadwal GitHub Actions dapat tertunda, sehingga mekanisme ini bersifat *best-effort*.
 
 ## Struktur inti repository
 
@@ -361,15 +393,18 @@ Satu service yang terus aktif selama sebulan memakai hampir seluruh kuota 750 fr
 
 ## Informasi kelompok dan pengumpulan
 
-- Repository: isi URL repository GitHub kelompok.
-- Live Dashboard: isi URL `https://<nama-service>.onrender.com` setelah deployment berhasil.
+- Repository: `https://github.com/fatimatus101/tugas2-abd-2026` 
+
+- Live Dashboard: `https://nyc-taxi-abd.streamlit.app` 
 - Video demo (3–5 menit): isi tautan setelah video dibuat.
 - Identitas dan kontribusi anggota: lihat `identitas.md`.
 
 ## Pernyataan penggunaan AI
 
 Isi sesuai penggunaan aktual kelompok:
-- Apakah menggunakan AI: [Ya/Tidak]
-- Alat yang digunakan: [Isi]
-- Komponen yang dibantu: [Isi]
+- Apakah menggunakan AI: Ya
+- Alat yang digunakan: Claude, Gemini
+- Komponen yang dibantu: 
+    - Claude: Panduan perintah Git dan pengecekan lewat terminal (menjalankan `pytest`, `ruff`, instalasi `requirements.txt` di virtual environment, serta `docker build`/`docker run`), panduan pengaturan branch protection dan alur pull request, pengecekan isi `requirements.txt` dan `Dockerfile`, panduan deploy ke Streamlit Community Cloud dan pengaturan workflow "Jaga Dashboard Tetap Aktif".
+    - Gemini: Penyesuaian versi dependency di `requirements.txt`, penyusunan deskripsi Pull Request, panduan alur Git/branching, troubleshooting Docker, serta bantuan debugging kode Python/Streamlit dan query DuckDB/Polars.
 - Seluruh anggota bertanggung jawab memahami kode dan hasil yang diserahkan.
