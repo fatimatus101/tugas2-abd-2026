@@ -254,6 +254,12 @@ t1, t2, t3, t4 = st.tabs(
 
 with t1:
     st.subheader("Pergerakan perjalanan dari waktu ke waktu")
+    st.caption(
+        "Grafik batang menunjukkan jumlah perjalanan, sedangkan garis menunjukkan "
+        "rata-rata metrik yang dipilih. Gunakan pilihan agregasi untuk melihat "
+        "pola harian, mingguan, atau bulanan."
+    )
+
     period = st.radio("Agregasi waktu", ["Harian", "Mingguan", "Bulanan"], horizontal=True)
     interval = {"Harian": "day", "Mingguan": "week", "Bulanan": "month"}[period]
     temporal = run_query("query_agregasi_temporal", where, params, interval, metric_col)
@@ -341,6 +347,13 @@ with t1:
 
 with t2:
     st.subheader("Distribusi kategori pembayaran dan nilai perjalanan")
+    st.caption(
+        "Komposisi pembayaran memperlihatkan proporsi setiap kategori. "
+        "Box plot membandingkan sebaran nilai perjalanan antarkategori, "
+        "sedangkan deteksi anomali IQR menandai volume harian yang berada "
+        "di luar batas statistik."
+    )
+
     distribution = run_query("query_distribusi_kategori", where, params)
     if distribution.is_empty():
         st.warning("Tidak ada data untuk filter ini.")
@@ -423,7 +436,12 @@ with t2:
 
 with t3:
     st.subheader("Aktivitas perjalanan berdasarkan wilayah penjemputan")
-    st.caption("Agregasi berdasarkan zona asal perjalanan (PULocationID).")
+    st.caption(
+        "Analisis menggunakan wilayah asal perjalanan (PULocationID). "
+        "Grafik membandingkan jumlah perjalanan berdasarkan borough dan zona, "
+        "sedangkan warna pada peta menunjukkan tingkat aktivitas penjemputan "
+        "di setiap zona."
+    )
     col_a, col_b = st.columns(2)
     borough_summary = run_query("query_ringkasan_wilayah", where, params, "borough", 20)
     top_zones = run_query("query_top_n", where, params, "wilayah", "nilai_metrik", 10)
@@ -500,8 +518,10 @@ with t3:
 with t4:
     st.subheader("Cuplikan data perjalanan")
     st.caption(
-        "Maksimal 1.000 perjalanan dengan total tagihan tertinggi setelah filter aktif. "
-        "Data ini merupakan cuplikan, bukan seluruh hasil filter."
+        "Tabel menampilkan maksimal 1.000 perjalanan dengan total tagihan tertinggi "
+        "setelah filter diterapkan. Gunakan tombol unduh untuk menyimpan cuplikan "
+        "hasil filter dalam format CSV. Data yang ditampilkan bukan seluruh "
+        "hasil filter."
     )
     detail = run_query("query_sampel", where, params, 1000)
     detail_pd = detail.to_pandas()
