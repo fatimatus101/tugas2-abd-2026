@@ -224,6 +224,33 @@ Setiap kriteria dimulai dari 100 dan dikurangi dengan alasan tertulis, seperti T
 | Video demo & presentasi | 4 | 35% | Video 3–5 menit (tautan di README); presentasi tim runtut dan tepat waktu |
 | Etika data & UU PDP | 4 | 25% | Bagian **Etika Data dan UU PDP** di README: risiko data pribadi dan cara melindunginya |
 
+### Video Presentasi
+
+Presentasi kelompok **seluruhnya berupa video rekaman** berdurasi **3–4 menit**; tidak ada presentasi di kelas. Unggah ke YouTube (boleh *unlisted*) atau Google Drive yang bisa dibuka siapa saja, lalu cantumkan tautannya di **Tautan Produk Data**. Setiap anggota **tampil dan bersuara** menjelaskan bagian perannya sendiri; penjelasan ini menjadi nilai **Pemahaman perorangan** (anggota yang tidak tampil mendapat 0).
+
+| Perkiraan waktu | Segmen | Penyaji | Wajib terlihat |
+|---|---|---|---|
+| 0:00–0:20 | Pembuka | bebas | Kelompok dan anggota, pertanyaan bisnis, sumber dan skala data (jumlah baris, ukuran) |
+| 0:20–1:00 | Pipeline data | Data Backend | Alur data mentah → Parquet → HF Datasets, contoh query DuckDB, model dan metrik evaluasi (jika ada) |
+| 1:00–2:30 | Demo dashboard | Aplikasi Frontend | Dibuka dari URL `*.streamlit.app` (bukan localhost), memakai filter, KPI dan grafik, **2–3 insight utama beserta angkanya** |
+| 2:30–3:10 | Repo dan deploy | Maintainer | PR yang di-review, CI hijau, proteksi `main`, redeploy otomatis setelah merge, cron keep-alive, rilis `v1.0` |
+| 3:10–3:40 | Etika dan penutup | bebas | Risiko data pribadi dan UU PDP, keterbatasan analisis, kesimpulan |
+
+Nilai video dimulai dari 100 dan dikurangi:
+
+| Temuan | Pengurangan |
+|---|---|
+| Durasi di luar 3:00–4:15 | −10 |
+| Segmen wajib tidak ada | −10 per segmen |
+| Demo dari localhost, bukan URL Streamlit Cloud | −15 |
+| Insight hanya membaca grafik, tanpa angka dan maknanya | −10 |
+| Suara atau tampilan tidak jelas | −5 |
+| Tautan tidak ada atau tidak bisa dibuka | nilai video 0 |
+
+Kelompok dengan anggota kurang dari tiga tetap menyajikan semua segmen.
+
+**Dashboard harus tetap live** sampai nilai diumumkan: dosen membuka URL dan mencoba filter serta grafik sendiri (Langkah 8 tutorial menjaga aplikasi tidak tidur).
+
 ### Rubrik Peran (50%)
 
 Bukti diambil dari **commit dan pull request akun GitHub Anda sendiri**: baris yang Anda tulis (dilihat dengan `git blame`) di wilayah peran Anda. Pekerjaan anggota lain di wilayah peran Anda tidak dihitung untuk Anda; membantu peran lain boleh, tetapi tidak menggantikan pekerjaan di peran sendiri.
@@ -267,15 +294,6 @@ Kelompok 2 orang: anggota yang merangkap Maintainer dinilai dengan rata-rata rub
 - Baris `identitas.md` yang belum diisi nama dan NIM mengurangi 10 poin di tiap Sub-CPMK.
 
 ---
-
-## Pernyataan Penggunaan AI (AI Disclosure Statement)
-
-Wajib diisi oleh seluruh kelompok:
-- **Apakah menggunakan AI (ChatGPT / Claude / GitHub Copilot / LLM lain)?** [Ya / Tidak]
-- **Jika Ya, sebutkan alat yang digunakan:** [Sebutkan alat]
-- **Komponen mana yang dibantu AI:** [Misal: saran kueri SQL window function, perbaikan CSS layout]
-- **Komitmen Tim:** Seluruh anggota tim memahami sepenuhnya kode yang diserahkan dan bertanggung jawab penuh atas integritas serta fungsionalitas aplikasi saat evaluasi/presentasi.
-
 
 # Yellow Taxi Data Explorer — NYC TLC Q1 2025
 
@@ -393,18 +411,18 @@ Aplikasi Streamlit Community Cloud tidur jika tidak dikunjungi sekitar 12 jam. W
 
 ## Informasi kelompok dan pengumpulan
 
-- Repository: `https://github.com/fatimatus101/tugas2-abd-2026` 
-
-- Live Dashboard: `https://nyc-taxi-abd.streamlit.app` 
+- Repository: [https://github.com/fatimatus101/tugas2-abd-2026](https://github.com/fatimatus101/tugas2-abd-2026)
+- Live Dashboard: [https://nyc-taxi-abd.streamlit.app](https://nyc-taxi-abd.streamlit.app)
 - Video demo (3–5 menit): isi tautan setelah video dibuat.
 - Identitas dan kontribusi anggota: lihat `identitas.md`.
 
-## Pernyataan penggunaan AI
+## Pernyataan Penggunaan AI (AI Disclosure Statement)
 
-Isi sesuai penggunaan aktual kelompok:
-- Apakah menggunakan AI: Ya
-- Alat yang digunakan: Claude, Gemini
-- Komponen yang dibantu: 
+Wajib diisi oleh seluruh kelompok:
+- **Apakah menggunakan AI (ChatGPT / Claude / GitHub Copilot / LLM lain):** Ya 
+- **Jika Ya, sebutkan alat yang digunakan:** Claude, Gemini
+- **Komponen mana yang dibantu AI:** 
     - Claude: Panduan perintah Git dan pengecekan lewat terminal (menjalankan `pytest`, `ruff`, instalasi `requirements.txt` di virtual environment, serta `docker build`/`docker run`), panduan pengaturan branch protection dan alur pull request, pengecekan isi `requirements.txt` dan `Dockerfile`, panduan deploy ke Streamlit Community Cloud dan pengaturan workflow "Jaga Dashboard Tetap Aktif".
     - Gemini: Penyesuaian versi dependency di `requirements.txt`, penyusunan deskripsi Pull Request, panduan alur Git/branching, troubleshooting Docker, serta bantuan debugging kode Python/Streamlit dan query DuckDB/Polars.
-- Seluruh anggota bertanggung jawab memahami kode dan hasil yang diserahkan.
+- **Komitmen Tim:** Seluruh anggota tim memahami sepenuhnya kode yang diserahkan dan bertanggung jawab penuh atas integritas serta fungsionalitas aplikasi saat evaluasi/presentasi.
+
