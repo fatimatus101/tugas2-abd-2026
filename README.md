@@ -91,9 +91,9 @@ Kelompok 2 orang: salah satu anggota merangkap **Repo & Deploy Maintainer**.
 
 ## Tautan Produk Data
 
-- **Live Dashboard (Streamlit Community Cloud):** `https://nyc-taxi-abd.streamlit.app`
-- **Dataset Olahan (HuggingFace Datasets):** `https://huggingface.co/datasets/FarrelElian/trips_2025q1`
-- **Video Demo (3–5 Menit):** `https://youtu.be/[video_id]` atau Google Drive Link
+- **Live Dashboard (Streamlit Community Cloud):** [https://nyc-taxi-abd.streamlit.app](https://nyc-taxi-abd.streamlit.app)
+- **Dataset Olahan (HuggingFace Datasets):** [https://huggingface.co/datasets/FarrelElian/trips_2025q1](https://huggingface.co/datasets/FarrelElian/trips_2025q1)
+- **Video Presentasi (3–4 Menit):** [https://drive.google.com/file/d/11z0oqnXNggx6K0waH9SVjV1EHd872TlD/view?usp=sharing](https://drive.google.com/file/d/11z0oqnXNggx6K0waH9SVjV1EHd872TlD/view?usp=sharing)
 
 ---
 
@@ -408,13 +408,6 @@ Aplikasi Streamlit Community Cloud tidur jika tidak dikunjungi sekitar 12 jam. W
 ├── render.yaml
 └── requirements.txt
 ```
-
-## Informasi kelompok dan pengumpulan
-
-- Repository: [https://github.com/fatimatus101/tugas2-abd-2026](https://github.com/fatimatus101/tugas2-abd-2026)
-- Live Dashboard: [https://nyc-taxi-abd.streamlit.app](https://nyc-taxi-abd.streamlit.app)
-- Video demo (3–5 menit): isi tautan setelah video dibuat.
-- Identitas dan kontribusi anggota: lihat `identitas.md`.
 
 ## Pernyataan Penggunaan AI (AI Disclosure Statement)
 
